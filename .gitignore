@@ -1,0 +1,8 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Input data and locally generated artifacts are not distributed.
+data/
+models/
+report/

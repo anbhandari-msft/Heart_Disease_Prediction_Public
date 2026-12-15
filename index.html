@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heart Disease Prediction &amp; Explainable AI — Knowledge Share</title>
+<meta name="description" content="An exploratory comparison of XGBoost and a transformer-inspired network on a cardiovascular dataset, with SHAP explanations. Research only.">
+<style>
+:root{--bg:#f6f8fb;--card:#fff;--ink:#14202e;--muted:#506070;--line:#d8e0ea;--brand:#0b5cad;--brand-d:#08467f;--accent:#c2410c;--warn-bg:#fff7ed;--ok:#0b5cad;--alt:#7c3aed}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--brand)}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.skip{position:absolute;left:-999px;top:0;background:#000;color:#fff;padding:.5rem 1rem;z-index:10}
+.skip:focus{left:0}
+header.site{background:linear-gradient(135deg,#0a2540,#0b5cad);color:#fff;padding:3rem 1rem 2.5rem}
+.wrap{max-width:62rem;margin:0 auto;padding:0 1rem}
+header.site h1{margin:.2rem 0 .6rem;font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.15}
+header.site p{max-width:46rem;color:#dbe7f5;margin:0 0 1rem}
+.eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:.8rem;color:#9cc4f0}
+.btns{display:flex;flex-wrap:wrap;gap:.6rem}
+.btn{display:inline-block;padding:.55rem 1rem;border-radius:.4rem;text-decoration:none;font-weight:600;border:2px solid #fff;color:#fff}
+.btn.primary{background:#fff;color:var(--brand-d)}
+nav.toc{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--line);z-index:5}
+nav.toc ul{display:flex;gap:1rem;margin:0;padding:.6rem 1rem;list-style:none;overflow-x:auto;max-width:62rem;margin:0 auto;white-space:nowrap}
+nav.toc a{text-decoration:none;font-weight:600;color:var(--muted)}
+nav.toc a:hover{color:var(--brand)}
+.notice{background:var(--warn-bg);border:1px solid #fdba74;border-left:6px solid var(--accent);padding:1rem 1.2rem;border-radius:.4rem;margin:1.5rem 0}
+section{padding:2rem 0}
+h2{font-size:1.6rem;margin:0 0 .5rem}
+.lead{color:var(--muted);max-width:46rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:1.2rem;margin:1rem 0}
+.grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr))}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:.6rem;padding:1rem}
+.stat b{display:block;font-size:1.7rem;color:var(--brand)}
+.stat span{color:var(--muted);font-size:.9rem}
+[role=tablist]{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.8rem}
+[role=tab]{font:inherit;font-weight:600;padding:.5rem .9rem;border:1px solid var(--line);background:#fff;border-radius:.4rem;cursor:pointer;color:var(--ink)}
+[role=tab][aria-selected=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.bars{display:grid;gap:.7rem;margin-top:1rem}
+.row{display:grid;grid-template-columns:7rem 1fr;gap:.6rem;align-items:center}
+.track{background:#eef2f7;border-radius:.3rem;height:1.5rem;position:relative}
+.fill{height:100%;border-radius:.3rem;display:flex;align-items:center;justify-content:flex-end;padding-right:.4rem;color:#fff;font-size:.8rem;font-weight:700;min-width:2.8rem;transition:width .4s}
+.fill.x{background:var(--brand)}.fill.t{background:var(--alt)}
+.legend{display:flex;gap:1rem;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
+.dot{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;margin-right:.3rem;vertical-align:middle}
+table{border-collapse:collapse;width:100%;font-size:.95rem}
+th,td{border-bottom:1px solid var(--line);padding:.5rem;text-align:left}
+.tablewrap{overflow-x:auto}
+details{background:var(--card);border:1px solid var(--line);border-radius:.5rem;margin:.6rem 0;padding:.2rem 1rem}
+summary{cursor:pointer;font-weight:600;padding:.6rem 0}
+details label{display:block;margin:.4rem 0 .8rem;color:var(--muted);font-size:.9rem}
+.progress{height:.6rem;background:#e3e9f1;border-radius:1rem;overflow:hidden;max-width:20rem}
+.progress div{height:100%;background:var(--brand);width:0;transition:width .3s}
+.decision label{display:block;margin:.3rem 0}
+.answer{border-left:4px solid var(--brand);padding:.6rem 1rem;background:#eef5fd;margin-top:.8rem;border-radius:0 .4rem .4rem 0}
+ul.links{padding-left:1.1rem}
+footer{border-top:1px solid var(--line);padding:1.5rem 0 3rem;color:var(--muted);font-size:.9rem}
+@media (max-width:560px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site">
+  <div class="wrap">
+    <div class="eyebrow">Knowledge share · Research project</div>
+    <h1>Heart Disease Prediction and Explainable AI</h1>
+    <p>An exploratory comparison of an XGBoost classifier and a custom transformer-inspired neural network on a public cardiovascular dataset, followed by SHAP explanations and subgroup checks. These are lessons from one set of notebooks, not a reference architecture.</p>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/anbhandari-msft/Heart_Disease_Prediction_Public">View repository</a>
+      <a class="btn" href="#lessons">Jump to lessons</a>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Page sections">
+  <ul>
+    <li><a href="#pipeline">Pipeline</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#xai">Explainability</a></li>
+    <li><a href="#decide">Decision panel</a></li>
+    <li><a href="#lessons">Lessons</a></li>
+    <li><a href="#sources">Sources</a></li>
+  </ul>
+</nav>
+
+<main id="main" class="wrap">
+  <div class="notice" role="note">
+    <strong>Research only — not medical advice.</strong> This project is not a medical device and must not be used for diagnosis, treatment, or clinical decisions. Metrics are exploratory, from a single split and a single training run, with no external validation.
+  </div>
+
+  <section id="pipeline" aria-labelledby="h-pipeline">
+    <h2 id="h-pipeline">Pipeline explorer</h2>
+    <p class="lead">Three notebooks, run in order. Select a stage to see what it does and what the repository records about it.</p>
+    <div class="card">
+      <div role="tablist" aria-label="Pipeline stages">
+        <button role="tab" id="tab-0" aria-selected="true" aria-controls="panel" data-i="0">1 · Data prep</button>
+        <button role="tab" id="tab-1" aria-selected="false" aria-controls="panel" data-i="1" tabindex="-1">2 · Model comparison</button>
+        <button role="tab" id="tab-2" aria-selected="false" aria-controls="panel" data-i="2" tabindex="-1">3 · Explainability</button>
+      </div>
+      <div id="panel" role="tabpanel" aria-labelledby="tab-0" tabindex="0"></div>
+    </div>
+    <div class="grid">
+      <div class="stat"><b>70,000 → 68,594</b><span>records before / after cleaning (1,406 removed, 2.01%)</span></div>
+      <div class="stat"><b>40,812 / 7,203 / 20,579</b><span>train / validation / test records</span></div>
+      <div class="stat"><b>2 models</b><span>XGBoost and a transformer-inspired network</span></div>
+    </div>
+  </section>
+
+  <section id="results" aria-labelledby="h-results">
+    <h2 id="h-results">Model comparison</h2>
+    <p class="lead">Held-out test results as recorded in notebook 02. Choose a metric to compare.</p>
+    <div class="card">
+      <div role="group" aria-label="Choose metric" id="metricbtns" style="display:flex;flex-wrap:wrap;gap:.4rem"></div>
+      <div class="bars" id="bars" aria-live="polite"></div>
+      <p class="legend"><span><i class="dot" style="background:var(--brand)"></i>XGBoost</span><span><i class="dot" style="background:var(--alt)"></i>Transformer-inspired</span></p>
+      <div class="tablewrap">
+        <table>
+          <caption class="lead" style="text-align:left">All test metrics (same data as the bars above)</caption>
+          <thead><tr><th scope="col">Metric</th><th scope="col">XGBoost</th><th scope="col">Transformer-inspired</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <p class="lead">At the default threshold XGBoost produced 2,295 false positives and 3,158 false negatives; the transformer-inspired model produced 3,161 and 3,327. The neural network is a custom design with a shared feature tokenizer, not the published FT-Transformer, so this is not a benchmark of that architecture.</p>
+    </div>
+  </section>
+
+  <section id="xai" aria-labelledby="h-xai">
+    <h2 id="h-xai">Explainability and subgroups</h2>
+    <p class="lead">SHAP describes how a fitted model responds to inputs. It does not show causation or clinical validity.</p>
+    <div class="grid">
+      <div class="card"><h3>XGBoost SHAP</h3><p>Top attributions over 200 explained test records: systolic blood pressure (<code>ap_hi</code>), age, cholesterol.</p></div>
+      <div class="card"><h3>Transformer SHAP</h3><p>Top attributions over only 10 explained records: height, cholesterol, <code>ap_hi</code>. The small sample means the ranking may be unstable.</p></div>
+    </div>
+    <div class="card">
+      <h3>Transformer-inspired accuracy by age group (overall 68.47%)</h3>
+      <div class="bars" id="agebars"></div>
+      <p class="lead">Gender-coded accuracy was 69.64% (code 1) and 66.30% (code 2); codes are kept as provided in the dataset. Accuracy alone does not establish fairness: subgroup sizes, error rates and uncertainty also need examination.</p>
+    </div>
+  </section>
+
+  <section id="decide" aria-labelledby="h-decide">
+    <h2 id="h-decide">Decision panel</h2>
+    <p class="lead">Which model would I carry forward for further study, given the evidence in this repository?</p>
+    <div class="card decision">
+      <fieldset style="border:0;padding:0;margin:0">
+        <legend><strong>What matters most for your next step?</strong></legend>
+        <label><input type="radio" name="need" value="rank"> Ranking quality (ROC AUC / average precision)</label>
+        <label><input type="radio" name="need" value="fn"> Fewer missed positive cases (false negatives)</label>
+        <label><input type="radio" name="need" value="explain"> Easier explanations</label>
+      </fieldset>
+      <div class="answer" id="answer" role="status" aria-live="polite">Select an option to see what the evidence supports.</div>
+    </div>
+  </section>
+
+  <section id="lessons" aria-labelledby="h-lessons">
+    <h2 id="h-lessons">Lessons from the work</h2>
+    <p class="lead">Personal engineering takeaways drawn from the notebooks' own limitation notes. Tick each lesson once read.</p>
+    <p><span id="ptext">0 of 5 read</span></p>
+    <div class="progress" role="progressbar" aria-label="Lessons read" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" id="pbar"><div id="pfill"></div></div>
+    <div id="lessonlist"></div>
+  </section>
+
+  <section id="sources" aria-labelledby="h-sources">
+    <h2 id="h-sources">Sources and documentation</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Repository</h3>
+        <ul class="links">
+          <li><a href="https://github.com/anbhandari-msft/Heart_Disease_Prediction_Public/blob/main/README.md">README.md</a></li>
+          <li><a href="https://github.com/anbhandari-msft/Heart_Disease_Prediction_Public/blob/main/notebooks/01_Data_Prep_and_Exploration.ipynb">01_Data_Prep_and_Exploration.ipynb</a></li>
+          <li><a href="https://github.com/anbhandari-msft/Heart_Disease_Prediction_Public/blob/main/notebooks/02_Model_Training_Comparison.ipynb">02_Model_Training_Comparison.ipynb</a></li>
+          <li><a href="https://github.com/anbhandari-msft/Heart_Disease_Prediction_Public/blob/main/notebooks/03_XAI_Interpretability.ipynb">03_XAI_Interpretability.ipynb</a></li>
+          <li><a href="https://github.com/anbhandari-msft/Heart_Disease_Prediction_Public/blob/main/requirements.txt">requirements.txt</a></li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Data and references</h3>
+        <ul class="links">
+          <li><a href="https://www.kaggle.com/datasets/sulianova/cardiovascular-disease-dataset">Cardiovascular Disease Dataset (Kaggle)</a> — not distributed here; review its terms.</li>
+          <li><a href="https://arxiv.org/abs/2106.11959">Gorishniy et al., Revisiting Deep Learning Models for Tabular Data</a></li>
+          <li><a href="https://xgboost.readthedocs.io/">XGBoost documentation</a></li>
+          <li><a href="https://shap.readthedocs.io/">SHAP documentation</a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Research project; not a medical device. Datasets and trained models are not distributed. Figures reflect one saved notebook run and may differ on re-execution.</div>
+</footer>
+
+<script>
+(function(){
+  var stages=[
+    {t:"Data preparation and exploration",n:"01_Data_Prep_and_Exploration.ipynb",d:"Cleans the data, converts age from days to years, derives BMI, and screens blood pressure (systolic 60–250, diastolic 40–150 mmHg). The target is near balanced (34,652 vs 33,942). These screening bounds are research choices, not clinical thresholds."},
+    {t:"Model training and comparison",n:"02_Model_Training_Comparison.ipynb",d:"Trains XGBoost and a transformer-inspired network on the same split and evaluates both on one held-out test set, with calibration and error analysis. Single split, single run, no significance testing."},
+    {t:"Explainability and subgroup exploration",n:"03_XAI_Interpretability.ipynb",d:"Loads both saved models, computes SHAP attributions on small samples, and reports descriptive accuracy by age group and dataset-coded gender. SHAP rankings are approximate and run-specific."}
+  ];
+  var base="https://github.com/anbhandari-msft/Heart_Disease_Prediction_Public/blob/main/notebooks/";
+  var panel=document.getElementById("panel"),tabs=[].slice.call(document.querySelectorAll("[role=tab]"));
+  function show(i){
+    tabs.forEach(function(b,k){b.setAttribute("aria-selected",k===i);b.tabIndex=k===i?0:-1});
+    panel.setAttribute("aria-labelledby","tab-"+i);
+    var s=stages[i];
+    panel.innerHTML="";
+    var h=document.createElement("h3");h.textContent=s.t;
+    var p=document.createElement("p");p.textContent=s.d;
+    var a=document.createElement("a");a.href=base+s.n;a.textContent="Open "+s.n;
+    panel.appendChild(h);panel.appendChild(p);panel.appendChild(a);
+  }
+  tabs.forEach(function(b,i){
+    b.addEventListener("click",function(){show(i)});
+    b.addEventListener("keydown",function(e){
+      var k={ArrowRight:1,ArrowLeft:-1}[e.key];
+      if(k){var n=(i+k+tabs.length)%tabs.length;show(n);tabs[n].focus();e.preventDefault()}
+    });
+  });
+  show(0);
+
+  var metrics=[["ROC AUC",.8022,.7450],["Accuracy",.7350,.6847],["Precision",.7538,.6844],["Recall",.6899,.6733],["F1-score",.7204,.6788],["Average precision",.7843,.7246]];
+  var bars=document.getElementById("bars"),mb=document.getElementById("metricbtns"),tb=document.getElementById("tbody");
+  function row(label,v,cls){
+    return '<div class="row"><span>'+label+'</span><div class="track"><div class="fill '+cls+'" style="width:'+(v*100)+'%">'+v.toFixed(4)+'</div></div></div>';
+  }
+  function metric(i){
+    var m=metrics[i];
+    bars.innerHTML=row("XGBoost",m[1],"x")+row("Transformer-inspired",m[2],"t");
+    [].forEach.call(mb.children,function(b,k){b.setAttribute("aria-pressed",k===i)});
+  }
+  metrics.forEach(function(m,i){
+    var b=document.createElement("button");b.setAttribute("role","button");b.textContent=m[0];
+    b.style.cssText="font:inherit;font-weight:600;padding:.4rem .8rem;border:1px solid var(--line);background:#fff;border-radius:.4rem;cursor:pointer";
+    b.addEventListener("click",function(){metric(i)});mb.appendChild(b);
+    tb.insertAdjacentHTML("beforeend","<tr><th scope='row'>"+m[0]+"</th><td>"+m[1].toFixed(4)+"</td><td>"+m[2].toFixed(4)+"</td></tr>");
+  });
+  var st=document.createElement("style");st.textContent="#metricbtns button[aria-pressed=true]{background:var(--brand)!important;color:#fff;border-color:var(--brand)!important}";document.head.appendChild(st);
+  metric(0);
+
+  var ages=[["≤ 40",.8031],["41–50",.7194],["51–60",.6595],["> 60",.6619]];
+  document.getElementById("agebars").innerHTML=ages.map(function(a){return row(a[0],a[1],"t")}).join("");
+
+  var ans={
+    rank:"XGBoost scored higher on ROC AUC (0.8022 vs 0.7450) and average precision (0.7843 vs 0.7246). One split and one run, so no claim of statistical significance.",
+    fn:"XGBoost had fewer false negatives (3,158 vs 3,327) at the default threshold and higher recall (0.6899 vs 0.6733). The margin is small; the threshold was not tuned.",
+    explain:"XGBoost SHAP used 200 test records versus 10 for the transformer-inspired model, so its attributions are the more stable of the two here. Neither proves causation."
+  };
+  var out=document.getElementById("answer");
+  [].forEach.call(document.querySelectorAll("input[name=need]"),function(r){
+    r.addEventListener("change",function(){out.textContent=ans[r.value]});
+  });
+
+  var lessons=[
+    ["Preprocessing choices can change conclusions","The systolic blood pressure correlation with the target moved from about 0.05 to 0.43 after screening. Document cleaning rules and test their sensitivity before drawing conclusions."],
+    ["Fit preprocessing on training data only","The scaler was fitted before the validation subset was separated, so validation data could influence preprocessing. Fit scalers inside the training fold."],
+    ["A strong baseline is hard to beat on tabular data","XGBoost outperformed the custom neural network on every reported test metric in this run. That is not a general claim about either model family."],
+    ["One accuracy number is not enough","Error counts, calibration curves and recall matter in a healthcare-related task. The transformer-inspired model deviated from the ideal calibration diagonal in the mid-to-high range."],
+    ["Explanations and subgroup scores are prompts for questions","SHAP on 10 records is unstable, and subgroup accuracy does not establish fairness. Treat both as starting points for deeper analysis."]
+  ];
+  var list=document.getElementById("lessonlist"),key="hdp-lessons",done={};
+  try{done=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}
+  function update(){
+    var n=Object.keys(done).filter(function(k){return done[k]}).length;
+    document.getElementById("ptext").textContent=n+" of "+lessons.length+" read";
+    document.getElementById("pfill").style.width=(n/lessons.length*100)+"%";
+    document.getElementById("pbar").setAttribute("aria-valuenow",n);
+    try{localStorage.setItem(key,JSON.stringify(done))}catch(e){}
+  }
+  lessons.forEach(function(l,i){
+    var d=document.createElement("details"),s=document.createElement("summary"),p=document.createElement("p"),lb=document.createElement("label"),cb=document.createElement("input");
+    s.textContent=(i+1)+". "+l[0];p.textContent=l[1];
+    cb.type="checkbox";cb.checked=!!done[i];
+    cb.addEventListener("change",function(){done[i]=cb.checked;update()});
+    lb.appendChild(cb);lb.appendChild(document.createTextNode(" Mark as read"));
+    d.appendChild(s);d.appendChild(p);d.appendChild(lb);list.appendChild(d);
+  });
+  update();
+})();
+</script>
+</body>
+</html>
