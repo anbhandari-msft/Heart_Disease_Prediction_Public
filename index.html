@@ -136,10 +136,10 @@ footer{border-top:1px solid var(--line);padding:1.5rem 0 3rem;color:var(--muted)
       <div class="card"><h3>Transformer SHAP</h3><p>Top attributions over only 10 explained records: height, cholesterol, <code>ap_hi</code>. The small sample means the ranking may be unstable.</p></div>
     </div>
     <div class="card">
-      <h3>Transformer-inspired accuracy by age group (overall 68.47%)</h3>
+      <h3>Accuracy by age group — XGBoost 73.50% vs transformer-inspired 68.47% overall</h3>
       <div class="bars" id="agebars"></div>
-      <p class="lead"><strong>Scope note:</strong> notebook 03 computes subgroup accuracy for the transformer-inspired model only. No XGBoost subgroup results are recorded in this repository, so none are shown and the two models can't be compared by subgroup here.</p>
-      <p class="lead">Gender-coded accuracy was 69.64% (code 1) and 66.30% (code 2); codes are kept as provided in the dataset. Accuracy alone does not establish fairness: subgroup sizes, error rates and uncertainty also need examination.</p>
+      <p class="legend"><span><i class="dot" style="background:var(--brand)"></i>XGBoost</span><span><i class="dot" style="background:var(--alt)"></i>Transformer-inspired</span></p>
+      <p class="lead">Gender-coded accuracy (codes kept as provided in the dataset): XGBoost 73.77% (code 1) and 73.00% (code 2); transformer-inspired 69.64% (code 1) and 66.30% (code 2). XGBoost scored higher in every subgroup shown, and both models were weakest in the 51–60 group. Accuracy alone does not establish fairness: subgroup sizes, error rates and uncertainty also need examination.</p>
     </div>
   </section>
 
@@ -242,8 +242,8 @@ footer{border-top:1px solid var(--line);padding:1.5rem 0 3rem;color:var(--muted)
   var st=document.createElement("style");st.textContent="#metricbtns button[aria-pressed=true]{background:var(--brand)!important;color:#fff;border-color:var(--brand)!important}";document.head.appendChild(st);
   metric(0);
 
-  var ages=[["≤ 40",.8031],["41–50",.7194],["51–60",.6595],["> 60",.6619]];
-  document.getElementById("agebars").innerHTML=ages.map(function(a){return row(a[0],a[1],"t")}).join("");
+  var ages=[["≤ 40",.8724,.8031],["41–50",.7803,.7194],["51–60",.7026,.6595],["> 60",.7092,.6619]];
+  document.getElementById("agebars").innerHTML=ages.map(function(a){return '<div><strong>'+a[0]+'</strong>'+row("XGBoost",a[1],"x")+row("Transformer",a[2],"t")+'</div>'}).join("");
 
   var ans={
     rank:"XGBoost scored higher on ROC AUC (0.8022 vs 0.7450) and average precision (0.7843 vs 0.7246). One split and one run, so no claim of statistical significance.",
